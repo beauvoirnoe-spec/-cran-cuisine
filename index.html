@@ -1,1 +1,114 @@
-Bonjour
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f5f1ea">
+<title>Cuisine</title>
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{background:#f5f1ea;color:#2b2a27;font-family:Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;cursor:none}
+.wrap{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:row;flex-direction:row;height:100%;box-sizing:border-box;padding:5vh 5vw}
+.clock{-webkit-box-flex:1.2;-webkit-flex:1.2 1 0;flex:1.2 1 0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;min-width:0}
+.time{font-size:14.5vw;font-weight:300;letter-spacing:-.03em;line-height:.95;white-space:nowrap}
+.date{font-size:3.4vw;color:#8a8478;margin-top:2.2vh}
+.weather{font-size:2.8vw;margin-top:4.5vh;min-height:3.4vw}
+.weather b{font-weight:500;color:#c98a4b}
+.agenda{-webkit-box-flex:1;-webkit-flex:1 1 0;flex:1 1 0;margin-left:4vw;background:#fff;border-radius:2.4vw;padding:3.6vh 3vw;box-sizing:border-box;box-shadow:0 10px 40px rgba(60,40,20,.08);overflow:hidden;min-width:0}
+h2{margin:0 0 2.2vh;font-size:1.7vw;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#8a8478}
+h2.next{margin-top:3.4vh}
+ul{list-style:none;margin:0;padding:0}
+li{display:-webkit-box;display:-webkit-flex;display:flex;padding:1.5vh 0;border-bottom:1px solid #eee7dc;font-size:2.3vw;line-height:1.25}
+li:last-child{border-bottom:0}
+.h{color:#c98a4b;font-weight:500;width:7.2vw;-webkit-flex:none;flex:none}
+.t{-webkit-box-flex:1;-webkit-flex:1;flex:1;min-width:0}
+.dim li{color:#8a8478;font-size:2vw}
+.empty{color:#8a8478;font-size:2.1vw;margin:1.4vh 0 0}
+@media (orientation:portrait){
+ .wrap{-webkit-flex-direction:column;flex-direction:column}
+ .time{font-size:24vw}.date{font-size:5.2vw}.weather{font-size:4.4vw;min-height:5vw}
+ .agenda{margin:4vh 0 0;padding:3vh 6vw}
+ h2{font-size:2.6vw}li{font-size:3.7vw}.h{width:13vw}.dim li{font-size:3.2vw}.empty{font-size:3.4vw}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="clock">
+  <div class="time" id="time">--:--</div>
+  <div class="date" id="date"></div>
+  <div class="weather" id="weather"></div>
+ </div>
+ <div class="agenda">
+  <h2>Aujourd'hui</h2><ul id="today"></ul>
+  <h2 class="next" id="nh">Demain</h2><ul class="dim" id="tomorrow"></ul>
+ </div>
+</div>
+<script src="agenda.js"></script>
+<script>
+(function () {
+  var DAYS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  var MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  function key(d) { return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function $(id) { return document.getElementById(id); }
+
+  function tick() {
+    var d = new Date();
+    $('time').textContent = p(d.getHours()) + ':' + p(d.getMinutes());
+    $('date').textContent = DAYS[d.getDay()].charAt(0).toUpperCase() + DAYS[d.getDay()].slice(1) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+  }
+
+  /* ---- agenda : lit agenda.js (facultatif) ---- */
+  function fill(ul, items, emptyText, max) {
+    ul.innerHTML = '';
+    if (!items || !items.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = emptyText; ul.parentNode.insertBefore(e, ul.nextSibling); e.setAttribute('data-e', '1'); return; }
+    for (var i = 0; i < items.length && i < max; i++) {
+      var li = document.createElement('li'), h = document.createElement('span'), t = document.createElement('span');
+      h.className = 'h'; h.textContent = items[i][0] || ''; t.className = 't'; t.textContent = items[i][1];
+      li.appendChild(h); li.appendChild(t); ul.appendChild(li);
+    }
+  }
+  function clearEmpties() { var es = document.querySelectorAll('[data-e]'); for (var i = 0; i < es.length; i++) es[i].parentNode.removeChild(es[i]); }
+  function agenda() {
+    clearEmpties();
+    var A = window.AGENDA, now = new Date(), tm = new Date(now.getTime() + 86400000);
+    if (!A || !A.days) { fill($('today'), null, 'Pas encore d\'agenda sur cet écran.', 7); $('nh').style.display = 'none'; $('tomorrow').style.display = 'none'; return; }
+    fill($('today'), A.days[key(now)], 'Rien de prévu aujourd\'hui.', 7);
+    var tk = key(tm), has = A.days[tk];
+    $('nh').style.display = ''; $('tomorrow').style.display = '';
+    fill($('tomorrow'), has, 'Rien de prévu demain.', 4);
+  }
+
+  /* ---- météo : Open-Meteo, Lyon (si ça ne répond pas, la ligne reste vide) ---- */
+  var WMO = {0:'ciel dégagé',1:'plutôt dégagé',2:'éclaircies',3:'couvert',45:'brouillard',48:'brouillard givrant',51:'bruine',53:'bruine',55:'bruine',56:'bruine verglaçante',57:'bruine verglaçante',61:'pluie faible',63:'pluie',65:'forte pluie',66:'pluie verglaçante',67:'pluie verglaçante',71:'neige faible',73:'neige',75:'forte neige',77:'grains de neige',80:'averses',81:'averses',82:'fortes averses',85:'averses de neige',86:'averses de neige',95:'orage',96:'orage',99:'orage'};
+  function weather() {
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', 'https://api.open-meteo.com/v1/forecast?latitude=45.76&longitude=4.84&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=1', true);
+      x.timeout = 15000;
+      x.onload = function () {
+        try {
+          var j = JSON.parse(x.responseText), c = j.current, d = j.daily;
+          var w = $('weather'); w.innerHTML = '';
+          var b = document.createElement('b'); b.textContent = Math.round(c.temperature_2m) + '°';
+          w.appendChild(b);
+          w.appendChild(document.createTextNode(' · Lyon · ' + (WMO[c.weather_code] || '') + (d ? ' · ' + Math.round(d.temperature_2m_min[0]) + '° / ' + Math.round(d.temperature_2m_max[0]) + '°' : '')));
+        } catch (e) {}
+      };
+      x.send();
+    } catch (e) {}
+  }
+
+  tick(); agenda(); weather();
+  setInterval(tick, 5000);
+  setInterval(agenda, 60000);
+  setInterval(weather, 30 * 60000);
+  /* recharge la page toutes les 3 h (nouvelle version, nouvel agenda) */
+  setTimeout(function () { location.reload(true); }, 3 * 3600 * 1000);
+})();
+</script>
+</body>
+</html>
